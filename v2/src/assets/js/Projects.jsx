@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Typography,
   Link,
@@ -15,6 +15,7 @@ import { motion as Motion, AnimatePresence } from "framer-motion";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import CloseIcon from "@mui/icons-material/Close";
 import WbIncandescentIcon from "@mui/icons-material/WbIncandescent";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import thesis from "../pdf/THESIS_WTSK.pdf";
 import wais from "../pdf/WAIS_MANUAL.pdf";
 
@@ -30,6 +31,19 @@ const projectsData = [
     mediaType: "youtube",
     spineColor: "#1a2a3a",
     tilt: 0,
+  },
+  {
+    type: "RSVP, Seating & Booking Platform",
+    name: "Seatmap.space",
+    description:
+      "I built this to handle my own RSVP, seating arrangement and booking needs, then opened it to the public so anyone who wants their RSVPs and seating organized can use it. Lay out your seats or tables, collect RSVPs and manage bookings in one place. The live preview above is the real app, so go ahead and click around.",
+    link: "https://seatmap.space",
+    linkText: "Open Seatmap",
+    iframeUrl: "https://seatmap.space",
+    mediaType: "iframe",
+    tallMedia: true,
+    spineColor: "#14304f",
+    tilt: 2,
   },
   {
     type: "Browser Game",
@@ -159,12 +173,33 @@ const ProjectsList = ({ dimmed }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [selectedProject, setSelectedProject] = useState(null);
-  
+
   const [isLightOn, setIsLightOn] = useState(!dimmed);
+
+  // Shelf scroll state (drives the swipe indicator)
+  const shelfRef = useRef(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [hasScrolled, setHasScrolled] = useState(false);
 
   useEffect(() => {
     setIsLightOn(!dimmed);
   }, [dimmed]);
+
+  const updateScrollState = useCallback(() => {
+    const el = shelfRef.current;
+    if (!el) return;
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+    if (el.scrollLeft > 20) setHasScrolled(true);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    window.addEventListener("resize", updateScrollState);
+    return () => window.removeEventListener("resize", updateScrollState);
+  }, [updateScrollState]);
+
+  const scrollShelfRight = () =>
+    shelfRef.current?.scrollBy({ left: 260, behavior: "smooth" });
 
   const handleOpenModal = (project, e) => {
     if (e.target.closest("a")) return;
@@ -174,6 +209,14 @@ const ProjectsList = ({ dimmed }) => {
   const handleCloseModal = () => {
     setSelectedProject(null);
   };
+
+  const shelfBg = isLightOn ? "#1c1c24" : "#0a0a0e";
+
+  const mediaHeight = selectedProject?.tallMedia
+    ? { xs: "340px", sm: "420px" }
+    : selectedProject?.verticalMedia
+    ? { xs: "380px", sm: "440px" }
+    : "260px";
 
   return (
     <Box sx={{ color: "#FFFFFF", width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
@@ -203,7 +246,7 @@ const ProjectsList = ({ dimmed }) => {
       <Box
         sx={{
           position: "relative",
-          bgcolor: isLightOn ? "#1c1c24" : "#0a0a0e",
+          bgcolor: shelfBg,
           border: "5px solid #281e17",
           borderRadius: "12px",
           p: { xs: 2, sm: 3 },
@@ -277,6 +320,8 @@ const ProjectsList = ({ dimmed }) => {
         {/* Single Shelf Row Container */}
         <Box sx={{ position: "relative", overflow: "visible", pt: 2.5, pb: 1 }}>
           <Box
+            ref={shelfRef}
+            onScroll={updateScrollState}
             sx={{
               display: "flex",
               flexDirection: "row",
@@ -383,6 +428,69 @@ const ProjectsList = ({ dimmed }) => {
             ))}
           </Box>
 
+          {/* Right-edge fade: shows that more books are off-screen */}
+          <Box
+            sx={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 40,
+              width: 64,
+              pointerEvents: "none",
+              background: `linear-gradient(to left, ${shelfBg} 15%, transparent)`,
+              opacity: canScrollRight ? 1 : 0,
+              transition: "opacity 0.3s ease",
+              zIndex: 5,
+            }}
+          />
+
+          {/* Swipe hint: also works as a click-to-scroll button on desktop */}
+          <AnimatePresence>
+            {canScrollRight && (
+              <Box
+                key="swipe-hint"
+                component={Motion.button}
+                type="button"
+                onClick={scrollShelfRight}
+                aria-label="Scroll to see more projects"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, x: [0, 6, 0] }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  opacity: { duration: 0.3 },
+                  x: { duration: 1.2, repeat: Infinity, ease: "easeInOut" },
+                }}
+                sx={{
+                  position: "absolute",
+                  top: "42%",
+                  right: 6,
+                  zIndex: 10,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.25,
+                  pl: hasScrolled ? 0.5 : 1.25,
+                  pr: 0.5,
+                  py: 0.5,
+                  cursor: "pointer",
+                  color: "#e0f2fe",
+                  bgcolor: "rgba(14, 165, 233, 0.25)",
+                  border: "1px solid rgba(56, 189, 248, 0.6)",
+                  borderRadius: "16px",
+                  backdropFilter: "blur(4px)",
+                  boxShadow: "0 0 12px rgba(56, 189, 248, 0.35)",
+                  font: "inherit",
+                  fontSize: "0.68rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.5px",
+                  textTransform: "uppercase",
+                }}
+              >
+                {!hasScrolled && (isMobile ? "Swipe" : "More")}
+                <ChevronRightIcon sx={{ fontSize: "1.1rem" }} />
+              </Box>
+            )}
+          </AnimatePresence>
+
           {/* Bottom Shelf Wooden Base Plank */}
           <Box
             sx={{
@@ -485,7 +593,7 @@ const ProjectsList = ({ dimmed }) => {
                   sx={{
                     position: "relative",
                     width: "100%",
-                    height: selectedProject.verticalMedia ? { xs: "380px", sm: "440px" } : "260px",
+                    height: mediaHeight,
                     bgcolor: "#050507",
                     borderRadius: "8px",
                     border: "1px solid #2A2C36",
