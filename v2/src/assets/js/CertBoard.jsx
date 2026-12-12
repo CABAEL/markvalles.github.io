@@ -28,8 +28,10 @@ import incanta from '../img/incanta.png';
 import itilv4 from '../img/itilv4.png';
 import Ai from '../img/ai.png';
 import intellishift from '../img/intellishift_sti.jpg';
+import focuslock from '../img/cert_focuslock.jpg';
 
 const certificates = [
+  { img: focuslock, title: "FocusLock consultant Certification", caption: "Certificate of Completion" },
   { img: intellishift, title: "Intellishift Certification", caption: "Successfully completed consulting work." },
   { img: incanta, title: "Incanta Milestone", caption: "Successfully completed consulting work." },
   { img: Ai, title: "AI Integration Workshop", caption: "Deep dive into modern AI tools and LLM architectures." },
