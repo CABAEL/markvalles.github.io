@@ -16,6 +16,10 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import CloseIcon from "@mui/icons-material/Close";
 import WbIncandescentIcon from "@mui/icons-material/WbIncandescent";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import thesis from "../pdf/THESIS_WTSK.pdf";
 import wais from "../pdf/WAIS_MANUAL.pdf";
 
@@ -169,6 +173,232 @@ const projects = [...projectsData].sort((a, b) => {
   return 0;
 });
 
+const MEDIA_LABELS = {
+  youtube: "Video",
+  iframe: "Live site",
+  code: "Repository",
+  pdf: "PDF",
+  private: "Private",
+};
+
+const getYoutubeId = (url) => url?.split("/embed/")[1]?.split("?")[0];
+
+/* ---------- Preview shown at the top of each card ---------- */
+const CODE_LINES = [
+  [18, 42],
+  [30, 24],
+  [30, 38],
+  [12, 56],
+  [30, 30],
+  [18, 22],
+];
+
+const CardPreview = ({ project }) => {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+
+  // Only mount live iframes once the card is near the viewport,
+  // so three embedded sites don't all load at page open.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+
+  const youtubeId = getYoutubeId(project.youtubeUrl);
+
+  return (
+    <Box
+      ref={ref}
+      sx={{
+        position: "relative",
+        height: { xs: "120px", sm: "135px" },
+        background: `linear-gradient(145deg, ${project.spineColor}, #0b0c10)`,
+        overflow: "hidden",
+        pointerEvents: "none",
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
+      }}
+    >
+      {/* Video thumbnail */}
+      {project.mediaType === "youtube" && youtubeId && !thumbFailed && (
+        <>
+          <Box
+            component="img"
+            src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
+            alt=""
+            loading="lazy"
+            onError={() => setThumbFailed(true)}
+            sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+          />
+          <Box
+            sx={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              bgcolor: "rgba(0,0,0,0.25)",
+            }}
+          >
+            <Box
+              sx={{
+                width: 38,
+                height: 38,
+                borderRadius: "50%",
+                bgcolor: "rgba(14, 165, 233, 0.9)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: "0 0 14px rgba(56, 189, 248, 0.5)",
+              }}
+            >
+              <PlayArrowIcon sx={{ color: "#fff", fontSize: "1.5rem" }} />
+            </Box>
+          </Box>
+        </>
+      )}
+
+      {/* Thumbnail failed: keep a play icon on the gradient */}
+      {project.mediaType === "youtube" && (thumbFailed || !youtubeId) && (
+        <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <PlayArrowIcon sx={{ color: "rgba(255,255,255,0.5)", fontSize: "2.6rem" }} />
+        </Box>
+      )}
+
+      {/* Live site preview: a scaled-down, non-interactive iframe */}
+      {project.mediaType === "iframe" && (
+        <>
+          <Typography
+            sx={{
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 800,
+              fontSize: "2.4rem",
+              color: "rgba(255,255,255,0.14)",
+            }}
+          >
+            {project.name.charAt(0)}
+          </Typography>
+          {visible && (
+            <iframe
+              src={project.iframeUrl}
+              title={`${project.name} preview`}
+              loading="lazy"
+              tabIndex={-1}
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "400%",
+                height: "400%",
+                border: "none",
+                transform: "scale(0.25)",
+                transformOrigin: "top left",
+                pointerEvents: "none",
+              }}
+            />
+          )}
+        </>
+      )}
+
+      {/* Repository: a mini code editor */}
+      {project.mediaType === "code" && (
+        <Box sx={{ position: "absolute", inset: 0, p: 1.5 }}>
+          <Box sx={{ display: "flex", gap: 0.5, mb: 1.25 }}>
+            {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
+              <Box key={c} sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: c, opacity: 0.8 }} />
+            ))}
+          </Box>
+          {CODE_LINES.map(([indent, width], i) => (
+            <Box
+              key={i}
+              sx={{
+                ml: `${indent}px`,
+                width: `${width}%`,
+                height: 5,
+                mb: 0.9,
+                borderRadius: "3px",
+                bgcolor: i % 3 === 0 ? "rgba(56,189,248,0.55)" : "rgba(255,255,255,0.22)",
+              }}
+            />
+          ))}
+        </Box>
+      )}
+
+      {/* PDF document */}
+      {project.mediaType === "pdf" && (
+        <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Box
+            sx={{
+              width: 62,
+              height: 82,
+              bgcolor: "rgba(255,255,255,0.92)",
+              borderRadius: "3px",
+              boxShadow: "0 6px 16px rgba(0,0,0,0.6)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 0.5,
+            }}
+          >
+            <PictureAsPdfIcon sx={{ color: "#c0392b", fontSize: "1.8rem" }} />
+            <Box sx={{ width: "60%", height: 3, bgcolor: "#cfd2da", borderRadius: 1 }} />
+            <Box sx={{ width: "45%", height: 3, bgcolor: "#cfd2da", borderRadius: 1 }} />
+          </Box>
+        </Box>
+      )}
+
+      {/* Private project */}
+      {project.mediaType === "private" && (
+        <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <LockOutlinedIcon sx={{ color: "rgba(255,255,255,0.45)", fontSize: "2.4rem" }} />
+        </Box>
+      )}
+
+      {/* Media type chip */}
+      <Box
+        sx={{
+          position: "absolute",
+          top: 8,
+          left: 8,
+          px: 0.9,
+          py: 0.2,
+          borderRadius: "10px",
+          bgcolor: "rgba(0,0,0,0.6)",
+          border: "1px solid rgba(255,255,255,0.14)",
+          backdropFilter: "blur(3px)",
+          color: "#E1EAF3",
+          fontSize: "0.62rem",
+          fontWeight: 600,
+          lineHeight: 1.5,
+        }}
+      >
+        {MEDIA_LABELS[project.mediaType]}
+      </Box>
+    </Box>
+  );
+};
+
 const ProjectsList = ({ dimmed }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -176,8 +406,9 @@ const ProjectsList = ({ dimmed }) => {
 
   const [isLightOn, setIsLightOn] = useState(!dimmed);
 
-  // Shelf scroll state (drives the swipe indicator)
-  const shelfRef = useRef(null);
+  // Carousel scroll state (drives the arrows and swipe hint)
+  const carouselRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
 
@@ -186,8 +417,9 @@ const ProjectsList = ({ dimmed }) => {
   }, [dimmed]);
 
   const updateScrollState = useCallback(() => {
-    const el = shelfRef.current;
+    const el = carouselRef.current;
     if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
     if (el.scrollLeft > 20) setHasScrolled(true);
   }, []);
@@ -198,8 +430,11 @@ const ProjectsList = ({ dimmed }) => {
     return () => window.removeEventListener("resize", updateScrollState);
   }, [updateScrollState]);
 
-  const scrollShelfRight = () =>
-    shelfRef.current?.scrollBy({ left: 260, behavior: "smooth" });
+  const scrollCarousel = (direction) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+  };
 
   const handleOpenModal = (project, e) => {
     if (e.target.closest("a")) return;
@@ -217,6 +452,21 @@ const ProjectsList = ({ dimmed }) => {
     : selectedProject?.verticalMedia
     ? { xs: "380px", sm: "440px" }
     : "260px";
+
+  const arrowButtonSx = {
+    position: "absolute",
+    top: "50%",
+    transform: "translateY(-50%)",
+    zIndex: 10,
+    width: 34,
+    height: 34,
+    color: "#e0f2fe",
+    bgcolor: "rgba(14, 165, 233, 0.25)",
+    border: "1px solid rgba(56, 189, 248, 0.6)",
+    backdropFilter: "blur(4px)",
+    boxShadow: "0 0 12px rgba(56, 189, 248, 0.35)",
+    "&:hover": { bgcolor: "rgba(14, 165, 233, 0.45)" },
+  };
 
   return (
     <Box sx={{ color: "#FFFFFF", width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
@@ -238,11 +488,11 @@ const ProjectsList = ({ dimmed }) => {
           variant="body2"
           sx={{ color: "#D0D0D0", fontWeight: 500, fontSize: "0.78rem", pb: 5 }}
         >
-          Explore code repositories and live systems organized on the developer bookshelf
+          Browse code repositories and live systems, then tap a card for the details
         </Typography>
       </Box>
 
-      {/* Wider Single-Tier Shelf Cabinet Container */}
+      {/* Cabinet Container */}
       <Box
         sx={{
           position: "relative",
@@ -256,7 +506,7 @@ const ProjectsList = ({ dimmed }) => {
           transition: "background-color 0.4s ease, box-shadow 0.4s ease",
           overflow: "visible",
           width: "100%",
-          maxWidth: { xs: "100%", sm: "700px", md: "800px" }, 
+          maxWidth: { xs: "100%", sm: "700px", md: "800px" },
           mx: "auto",
         }}
       >
@@ -317,21 +567,25 @@ const ProjectsList = ({ dimmed }) => {
           }}
         />
 
-        {/* Single Shelf Row Container */}
-        <Box sx={{ position: "relative", overflow: "visible", pt: 2.5, pb: 1 }}>
+        {/* Carousel */}
+        <Box sx={{ position: "relative", overflow: "visible", pt: 2.5 }}>
           <Box
-            ref={shelfRef}
+            ref={carouselRef}
             onScroll={updateScrollState}
             sx={{
-              display: "flex",
-              flexDirection: "row",
-              justifyContent: "flex-start",
+              display: "grid",
+              gridTemplateRows: "repeat(2, auto)",
+              gridAutoFlow: "column",
+              gridAutoColumns: { xs: "220px", sm: "250px" },
               gap: "14px",
-              alignItems: "flex-end",
-              px: 1,
+              px: 0.5,
+              pt: 1,
+              pb: 1.5,
               overflowX: "auto",
-              py: 1,
-              /* Custom scrollbar to match shelf theme */
+              scrollSnapType: "x proximity",
+              scrollPaddingLeft: "4px",
+              WebkitOverflowScrolling: "touch",
+              /* Custom scrollbar to match cabinet theme */
               '&::-webkit-scrollbar': {
                 height: '6px',
               },
@@ -348,94 +602,81 @@ const ProjectsList = ({ dimmed }) => {
               },
             }}
           >
-            {projects.map((project, index) => (
-              <Motion.div
-                key={index}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.25, delay: index * 0.03 }}
-                style={{ flexShrink: 0, overflow: "visible" }}
+            {projects.map((project) => (
+              <Box
+                key={project.name}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open details for ${project.name}`}
+                onClick={(e) => handleOpenModal(project, e)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedProject(project);
+                  }
+                }}
+                component={Motion.div}
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                sx={{
+                  scrollSnapAlign: "start",
+                  display: "flex",
+                  flexDirection: "column",
+                  bgcolor: "#121318",
+                  border: "1px solid #2A2C36",
+                  borderRadius: "10px",
+                  overflow: "hidden",
+                  cursor: "pointer",
+                  outline: "none",
+                  boxShadow: isLightOn
+                    ? "0 6px 16px rgba(0,0,0,0.6)"
+                    : "0 4px 12px rgba(0,0,0,0.9)",
+                  filter: isLightOn ? "brightness(100%)" : "brightness(65%)",
+                  transition: "border-color 0.2s ease, filter 0.4s ease, box-shadow 0.4s ease",
+                  "&:hover": { borderColor: "#38bdf8" },
+                  "&:focus-visible": {
+                    borderColor: "#38bdf8",
+                    boxShadow: "0 0 0 2px rgba(56,189,248,0.6)",
+                  },
+                }}
               >
-                <Box
-                  onClick={(e) => handleOpenModal(project, e)}
-                  component={Motion.div}
-                  animate={{ rotate: project.tilt }}
-                  whileHover={{
-                    y: -18,
-                    x: 0,
-                    scale: 1.04,
-                    rotate: 0,
-                    zIndex: 50,
-                    boxShadow: isLightOn
-                      ? "12px 16px 28px rgba(0,0,0,0.9)"
-                      : "6px 10px 18px rgba(0,0,0,0.95)",
-                  }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-                  sx={{
-                    width: { xs: "44px", sm: "52px" },
-                    height: { xs: "220px", sm: "270px" },
-                    bgcolor: project.spineColor,
-                    borderRadius: "2px 4px 2px 2px",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                    borderLeft: "3px solid rgba(255,255,255,0.22)",
-                    boxShadow: isLightOn
-                      ? "2px 4px 10px rgba(0,0,0,0.7), inset -2px 0 6px rgba(0,0,0,0.5)"
-                      : "1px 3px 8px rgba(0,0,0,0.9), inset -2px 0 8px rgba(0,0,0,0.8)",
-                    cursor: "pointer",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    p: 0.5,
-                    position: "relative",
-                    overflow: "hidden",
-                    transformOrigin: "bottom center",
-                    transformStyle: "preserve-3d",
-                    filter: isLightOn ? "brightness(100%)" : "brightness(65%)",
-                  }}
-                >
-                  <Box
+                <CardPreview project={project} />
+
+                <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 0.4, flexGrow: 1 }}>
+                  <Typography
+                    noWrap
+                    sx={{ color: "#38bdf8", fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.3 }}
+                  >
+                    {project.type}
+                  </Typography>
+                  <Typography
                     sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      writingMode: "vertical-rl",
-                      transform: "rotate(180deg)",
-                      height: "100%",
-                      py: 0.5,
+                      color: "#FFFFFF",
+                      fontWeight: 800,
+                      fontSize: "0.88rem",
+                      lineHeight: 1.3,
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                      minHeight: "2.6em",
                     }}
                   >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        fontWeight: 700,
-                        color: "#FFFFFF",
-                        fontSize: { xs: "0.55rem", sm: "0.64rem" },
-                        lineHeight: 1.2,
-                        letterSpacing: "0.3px",
-                        textShadow: "0 1px 3px rgba(0,0,0,0.9)",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {project.name}
-                    </Typography>
-                  </Box>
+                    {project.name}
+                  </Typography>
                 </Box>
-              </Motion.div>
+              </Box>
             ))}
           </Box>
 
-          {/* Right-edge fade: shows that more books are off-screen */}
+          {/* Right-edge fade: shows that more cards are off-screen */}
           <Box
             sx={{
               position: "absolute",
               top: 0,
               right: 0,
-              bottom: 40,
-              width: 64,
+              bottom: 0,
+              width: 56,
               pointerEvents: "none",
               background: `linear-gradient(to left, ${shelfBg} 15%, transparent)`,
               opacity: canScrollRight ? 1 : 0,
@@ -444,15 +685,49 @@ const ProjectsList = ({ dimmed }) => {
             }}
           />
 
-          {/* Swipe hint: also works as a click-to-scroll button on desktop */}
+          {/* Left-edge fade */}
+          <Box
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              bottom: 0,
+              width: 40,
+              pointerEvents: "none",
+              background: `linear-gradient(to right, ${shelfBg} 10%, transparent)`,
+              opacity: canScrollLeft ? 1 : 0,
+              transition: "opacity 0.3s ease",
+              zIndex: 5,
+            }}
+          />
+
+          {/* Previous */}
+          <AnimatePresence>
+            {canScrollLeft && (
+              <IconButton
+                component={Motion.button}
+                key="prev"
+                aria-label="Show previous projects"
+                onClick={() => scrollCarousel(-1)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                sx={{ ...arrowButtonSx, left: 2 }}
+              >
+                <ChevronLeftIcon />
+              </IconButton>
+            )}
+          </AnimatePresence>
+
+          {/* Next / swipe hint */}
           <AnimatePresence>
             {canScrollRight && (
               <Box
                 key="swipe-hint"
                 component={Motion.button}
                 type="button"
-                onClick={scrollShelfRight}
-                aria-label="Scroll to see more projects"
+                onClick={() => scrollCarousel(1)}
+                aria-label="Show more projects"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1, x: [0, 6, 0] }}
                 exit={{ opacity: 0 }}
@@ -462,48 +737,34 @@ const ProjectsList = ({ dimmed }) => {
                 }}
                 sx={{
                   position: "absolute",
-                  top: "42%",
-                  right: 6,
+                  top: "50%",
+                  mt: "-17px",
+                  right: 2,
                   zIndex: 10,
                   display: "flex",
                   alignItems: "center",
                   gap: 0.25,
+                  height: 34,
                   pl: hasScrolled ? 0.5 : 1.25,
                   pr: 0.5,
-                  py: 0.5,
                   cursor: "pointer",
                   color: "#e0f2fe",
                   bgcolor: "rgba(14, 165, 233, 0.25)",
                   border: "1px solid rgba(56, 189, 248, 0.6)",
-                  borderRadius: "16px",
+                  borderRadius: "17px",
                   backdropFilter: "blur(4px)",
                   boxShadow: "0 0 12px rgba(56, 189, 248, 0.35)",
                   font: "inherit",
                   fontSize: "0.68rem",
                   fontWeight: 700,
                   letterSpacing: "0.5px",
-                  textTransform: "uppercase",
                 }}
               >
                 {!hasScrolled && (isMobile ? "Swipe" : "More")}
-                <ChevronRightIcon sx={{ fontSize: "1.1rem" }} />
+                <ChevronRightIcon sx={{ fontSize: "1.2rem" }} />
               </Box>
             )}
           </AnimatePresence>
-
-          {/* Bottom Shelf Wooden Base Plank */}
-          <Box
-            sx={{
-              height: "18px",
-              bgcolor: "#281e17",
-              borderTop: "1px solid #3d2e24",
-              borderBottom: "4px solid #14100d",
-              boxShadow: "0 4px 10px rgba(0,0,0,0.8)",
-              mt: 1.5,
-              mx: -3,
-              mb: -2.5,
-            }}
-          />
         </Box>
       </Box>
 
